@@ -68,9 +68,8 @@ class MainActivity : Activity() {
         }
         root.addView(username)
         root.addView(password)
-        val button = Button(this).apply {
-            text = "Войти"
-            setOnClickListener {
+        val button = Button(this).apply { text = "Войти" }
+        button.setOnClickListener {
                 val login = username.text.toString().trim()
                 val secret = password.text.toString().toCharArray()
                 password.text.clear()
@@ -79,7 +78,7 @@ class MainActivity : Activity() {
                     secret.fill('\u0000')
                     return@setOnClickListener
                 }
-                isEnabled = false
+                button.isEnabled = false
                 root.addView(ProgressBar(this@MainActivity))
                 Thread {
                     val result = authClient.login(login, secret)
@@ -95,7 +94,6 @@ class MainActivity : Activity() {
                         }
                     }
                 }.start()
-            }
         }
         root.addView(button)
     }
