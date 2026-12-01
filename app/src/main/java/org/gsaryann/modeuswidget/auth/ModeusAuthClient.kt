@@ -94,6 +94,8 @@ class ModeusAuthClient(
             if (tokenValues["state"] != state) return AuthResult.Failure("Проверка state не пройдена.")
             val idToken = tokenValues["id_token"].orEmpty()
             if (idToken.isBlank()) return AuthResult.Failure("Ответ авторизации не содержит ID token.")
+            val tokenType = tokenValues["token_type"].orEmpty().ifBlank { "Bearer" }
+            if (tokenType.any { it.isWhitespace() }) return AuthResult.Failure("Ответ авторизации содержит некорректный тип токена.")
             if (!tokenHasExpectedNonce(idToken, nonce)) {
                 return AuthResult.Failure("Проверка nonce не пройдена.")
             }
@@ -101,7 +103,7 @@ class ModeusAuthClient(
             val expiresAt = Instant.now().plusSeconds(tokenValues["expires_in"]?.toLongOrNull() ?: 3300L)
             val cookie = (http.cookieJar as? InMemoryCookieJar)?.allCookies()
                 ?.firstOrNull { it.name == "commonAuthId" }?.value
-            return AuthResult.Success(SessionMaterial(idToken, cookie, expiresAt))
+            return AuthResult.Success(SessionMaterial(idToken, cookie, expiresAt, tokenType))
         } catch (_: SecurityException) {
             return AuthResult.Failure("Запрос заблокирован проверкой адреса сервера.")
         } catch (_: Exception) {
