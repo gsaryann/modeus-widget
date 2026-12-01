@@ -21,7 +21,7 @@ class TimetableRefreshWorker(context: Context, params: WorkerParameters) : Worke
             repository.refresh()
             Result.success()
         } catch (_: AuthenticationRequiredException) {
-            Result.failure()
+            Result.success()
         } catch (error: ModeusApiException) {
             if (error.sessionExpired) Result.failure() else Result.retry()
         } catch (_: Exception) {
