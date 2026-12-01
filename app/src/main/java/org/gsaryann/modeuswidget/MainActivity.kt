@@ -15,6 +15,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import kotlinx.coroutines.runBlocking
 import org.gsaryann.modeuswidget.auth.AuthResult
 import org.gsaryann.modeuswidget.auth.EncryptedSessionStore
 import org.gsaryann.modeuswidget.auth.ModeusAuthClient
@@ -25,6 +26,7 @@ import org.gsaryann.modeuswidget.data.TimetableRepository
 import org.gsaryann.modeuswidget.domain.TimetableEvent
 import org.gsaryann.modeuswidget.domain.TimetableSelector
 import org.gsaryann.modeuswidget.sync.TimetableRefreshWorker
+import org.gsaryann.modeuswidget.widget.TimetableGlanceWidget
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -105,6 +107,7 @@ class MainActivity : Activity() {
         Thread {
             try {
                 val events = repository.refresh()
+                runBlocking { TimetableGlanceWidget().updateAll(this@MainActivity) }
                 runOnUiThread { renderSchedule(events) }
             } catch (error: Exception) {
                 val cached = repository.cachedEvents()
@@ -147,6 +150,7 @@ class MainActivity : Activity() {
             text = "Выйти из аккаунта"
             setOnClickListener {
                 repository.clear()
+                Thread { runBlocking { TimetableGlanceWidget().updateAll(this@MainActivity) } }.start()
                 renderLogin("Сессия удалена.")
             }
         })
