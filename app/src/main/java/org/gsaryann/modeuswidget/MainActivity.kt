@@ -39,7 +39,8 @@ import java.util.concurrent.TimeUnit
 class MainActivity : Activity() {
     private val zone = ZoneId.of("Asia/Yekaterinburg")
     private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm").withZone(zone)
-    private val dateFormatter = DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale("ru"))
+    private val russianLocale = Locale.forLanguageTag("ru")
+    private val dateFormatter = DateTimeFormatter.ofPattern("EEEE, d MMMM", russianLocale)
     private var selectedDate: LocalDate = LocalDate.now(zone)
     private var weekMode: Boolean = false
     private lateinit var root: LinearLayout
@@ -122,7 +123,7 @@ class MainActivity : Activity() {
                     if (error is ModeusApiException && error.sessionExpired) {
                         renderLogin(error.message)
                     } else if (cached.isNotEmpty()) {
-                        renderSchedule(cached, "Нет соединения с Modeus. Показан сохранённый вариант.")
+                        renderSchedule(cached, "${error.message ?: "Ошибка обновления"} Показан сохранённый вариант из кэша.")
                     } else {
                         renderScheduleError(error.message ?: "Не удалось загрузить расписание.")
                     }
@@ -186,17 +187,17 @@ class MainActivity : Activity() {
         if (weekMode) {
             val monday = selectedDate.with(java.time.temporal.TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
             val sunday = monday.plusDays(6)
-            val shortDate = DateTimeFormatter.ofPattern("d MMM", Locale("ru"))
+            val shortDate = DateTimeFormatter.ofPattern("d MMM", russianLocale)
             addText("${monday.format(shortDate)} — ${sunday.format(shortDate)}", 20f)
             for (offset in 0L..6L) {
                 val date = monday.plusDays(offset)
-                addText(dateFormatter.format(date).replaceFirstChar { it.uppercase(Locale("ru")) }, 18f)
+                addText(dateFormatter.format(date).replaceFirstChar { it.uppercase(russianLocale) }, 18f)
                 val dayEvents = TimetableSelector.forDate(events, date, zone)
                 if (dayEvents.isEmpty()) addText("Занятий нет", 14f)
                 dayEvents.forEach { addEvent(it, 15f) }
             }
         } else {
-            addText(dateFormatter.format(selectedDate).replaceFirstChar { it.uppercase(Locale("ru")) }, 20f)
+            addText(dateFormatter.format(selectedDate).replaceFirstChar { it.uppercase(russianLocale) }, 20f)
             val dayEvents = TimetableSelector.forDate(events, selectedDate, zone)
             if (selectedDate == LocalDate.now(zone)) {
                 val currentOrNext = TimetableSelector.currentOrNext(dayEvents, now)

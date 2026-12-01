@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import android.util.Log
 import org.gsaryann.modeuswidget.domain.TimetableEvent
 import java.time.Instant
 
@@ -27,7 +28,7 @@ class SqliteTimetableCache(context: Context) : SQLiteOpenHelper(context, DATABAS
             )"""
         )
         db.execSQL("CREATE INDEX events_start_idx ON events(starts_at)")
-        db.execSQL("CREATE TABLE metadata (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL)")
+        db.execSQL("CREATE TABLE metadata (\"key\" TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL)")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -59,6 +60,7 @@ class SqliteTimetableCache(context: Context) : SQLiteOpenHelper(context, DATABAS
                 SQLiteDatabase.CONFLICT_REPLACE
             )
             db.setTransactionSuccessful()
+            Log.i("TimetableCache", "saved events=${events.size}")
         } finally {
             db.endTransaction()
         }
@@ -82,11 +84,12 @@ class SqliteTimetableCache(context: Context) : SQLiteOpenHelper(context, DATABAS
                 )
             }
         }
+        Log.i("TimetableCache", "read events=${result.size}")
         return result
     }
 
     @Synchronized override fun lastSyncedAt(): Instant? =
-        readableDatabase.query("metadata", arrayOf("value"), "key=?", arrayOf(LAST_SYNC_KEY), null, null, null)
+        readableDatabase.query("metadata", arrayOf("value"), "\"key\"=?", arrayOf(LAST_SYNC_KEY), null, null, null)
             .use { cursor -> if (cursor.moveToFirst()) Instant.parse(cursor.getString(0)) else null }
 
     @Synchronized override fun clear() {
@@ -95,6 +98,7 @@ class SqliteTimetableCache(context: Context) : SQLiteOpenHelper(context, DATABAS
     }
 
     private companion object {
+        @Suppress("SpellCheckingInspection")
         const val DATABASE = "modeus_timetable.db"
         const val VERSION = 1
         const val LAST_SYNC_KEY = "last_sync"

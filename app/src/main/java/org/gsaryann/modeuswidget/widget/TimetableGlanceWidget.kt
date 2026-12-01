@@ -16,6 +16,7 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
+import androidx.glance.layout.width
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.provideContent
@@ -32,6 +33,15 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+private val russianLocale = Locale.forLanguageTag("ru")
+
+@Suppress("SpellCheckingInspection")
+private const val MODEUS_LABEL = "MODEUS"
+
+private fun widgetColor(color: Color): ColorProvider = object : ColorProvider {
+    override fun getColor(context: Context): Color = color
+}
+
 class TimetableGlanceWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val data = withContext(Dispatchers.IO) {
@@ -40,11 +50,12 @@ class TimetableGlanceWidget : GlanceAppWidget() {
         }
         val zone = ZoneId.of("Asia/Yekaterinburg")
         val now = Instant.now()
-        val next = TimetableSelector.currentOrNext(data.first, now)
+        val todayEvents = TimetableSelector.today(data.first, now, zone = ZoneId.of("Asia/Yekaterinburg"))
+        val next = TimetableSelector.currentOrNext(todayEvents, now)
         val timeFormatter = DateTimeFormatter.ofPattern("HH:mm").withZone(zone)
-        val dateFormatter = DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale("ru"))
+        val dateFormatter = DateTimeFormatter.ofPattern("EEEE, d MMMM", russianLocale)
             .withZone(zone)
-        val dateLabel = dateFormatter.format(now).replaceFirstChar { it.uppercase(Locale("ru")) }
+        val dateLabel = dateFormatter.format(now).replaceFirstChar { it.uppercase(russianLocale) }
         val synced = data.second?.let { timeFormatter.format(it) }
 
         provideContent {
@@ -52,7 +63,7 @@ class TimetableGlanceWidget : GlanceAppWidget() {
                 modifier = GlanceModifier
                     .fillMaxSize()
                     .cornerRadius(24.dp)
-                    .background(ColorProvider(Color(0xF21B2635)))
+                    .background(widgetColor(Color(0xF21B2635)))
                     .padding(horizontal = 18.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.Vertical.Top
             ) {
@@ -61,18 +72,18 @@ class TimetableGlanceWidget : GlanceAppWidget() {
                     verticalAlignment = Alignment.Vertical.CenterVertically
                 ) {
                     Text(
-                        text = "MODEUS  •  РАСПИСАНИЕ",
+                        text = "$MODEUS_LABEL  •  РАСПИСАНИЕ",
                         style = TextStyle(
-                            color = ColorProvider(Color(0xFF9FB5CB)),
+                            color = widgetColor(Color(0xFF9FB5CB)),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold
                         )
                     )
-                    Spacer(modifier = GlanceModifier.defaultWeight())
+                    Spacer(modifier = GlanceModifier.width(8.dp))
                     Text(
                         text = "●",
                         style = TextStyle(
-                            color = ColorProvider(Color(0xFF64D6A0)),
+                            color = widgetColor(Color(0xFF64D6A0)),
                             fontSize = 10.sp
                         )
                     )
@@ -81,16 +92,31 @@ class TimetableGlanceWidget : GlanceAppWidget() {
                 Text(
                     text = dateLabel,
                     style = TextStyle(
-                        color = ColorProvider(Color(0xFFB8C6D5)),
+                        color = widgetColor(Color(0xFFB8C6D5)),
                         fontSize = 12.sp
                     )
                 )
                 Spacer(modifier = GlanceModifier.height(10.dp))
-                if (next == null) {
+                if (data.second == null) {
+                    Text(
+                        text = "Расписание пока не загружено",
+                        style = TextStyle(
+                            color = widgetColor(Color.White),
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
+                    Spacer(modifier = GlanceModifier.height(4.dp))
+                    Text(
+                        text = "Откройте приложение для синхронизации",
+                        style = TextStyle(color = widgetColor(Color(0xFFB8C6D5)), fontSize = 12.sp),
+                        maxLines = 2
+                    )
+                } else if (next == null) {
                     Text(
                         text = "На сегодня всё",
                         style = TextStyle(
-                            color = ColorProvider(Color.White),
+                            color = widgetColor(Color.White),
                             fontSize = 21.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -99,7 +125,7 @@ class TimetableGlanceWidget : GlanceAppWidget() {
                     Text(
                         text = "Ближайших занятий нет",
                         style = TextStyle(
-                            color = ColorProvider(Color(0xFFB8C6D5)),
+                            color = widgetColor(Color(0xFFB8C6D5)),
                             fontSize = 13.sp
                         )
                     )
@@ -108,7 +134,7 @@ class TimetableGlanceWidget : GlanceAppWidget() {
                     Text(
                         text = if (isOngoing) "ИДЁТ СЕЙЧАС" else "СЛЕДУЮЩАЯ ПАРА",
                         style = TextStyle(
-                            color = ColorProvider(Color(0xFF64D6A0)),
+                            color = widgetColor(Color(0xFF64D6A0)),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -117,7 +143,7 @@ class TimetableGlanceWidget : GlanceAppWidget() {
                     Text(
                         text = "${timeFormatter.format(next.startsAt)} — ${timeFormatter.format(next.endsAt)}",
                         style = TextStyle(
-                            color = ColorProvider(Color.White),
+                            color = widgetColor(Color.White),
                             fontSize = 24.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -126,7 +152,7 @@ class TimetableGlanceWidget : GlanceAppWidget() {
                     Text(
                         text = next.title,
                         style = TextStyle(
-                            color = ColorProvider(Color(0xFFF3F6FA)),
+                            color = widgetColor(Color(0xFFF3F6FA)),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Medium
                         ),
@@ -141,14 +167,14 @@ class TimetableGlanceWidget : GlanceAppWidget() {
                         Text(
                             text = details,
                             style = TextStyle(
-                                color = ColorProvider(Color(0xFFB8C6D5)),
+                                color = widgetColor(Color(0xFFB8C6D5)),
                                 fontSize = 12.sp
                             ),
                             maxLines = 1
                         )
                     }
                 }
-                Spacer(modifier = GlanceModifier.defaultWeight())
+                Spacer(modifier = GlanceModifier.height(10.dp))
                 Row(
                     modifier = GlanceModifier.fillMaxWidth(),
                     verticalAlignment = Alignment.Vertical.CenterVertically
@@ -156,15 +182,15 @@ class TimetableGlanceWidget : GlanceAppWidget() {
                     Text(
                         text = synced?.let { "Обновлено в $it" } ?: "Ожидает обновления",
                         style = TextStyle(
-                            color = ColorProvider(Color(0xFF8497AA)),
+                            color = widgetColor(Color(0xFF8497AA)),
                             fontSize = 10.sp
                         )
                     )
-                    Spacer(modifier = GlanceModifier.defaultWeight())
+                    Spacer(modifier = GlanceModifier.width(8.dp))
                     Text(
-                        text = "MODEUS",
+                        text = MODEUS_LABEL,
                         style = TextStyle(
-                            color = ColorProvider(Color(0xFF9FB5CB)),
+                            color = widgetColor(Color(0xFF9FB5CB)),
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold
                         )

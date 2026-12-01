@@ -5,6 +5,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import android.util.Log
 import org.gsaryann.modeuswidget.auth.SessionMaterial
 import org.gsaryann.modeuswidget.domain.TimetableEvent
 import org.json.JSONObject
@@ -22,7 +23,8 @@ class ModeusApiClient(
         .connectTimeout(12, TimeUnit.SECONDS)
         .readTimeout(20, TimeUnit.SECONDS)
         .callTimeout(35, TimeUnit.SECONDS)
-        .build()
+        .build(),
+    private val diagnostic: (String) -> Unit = { Log.i("ModeusApi", it) }
 ) {
     fun fetchSchedule(
         session: SessionMaterial,
@@ -41,22 +43,30 @@ class ModeusApiClient(
             .put("timeMax", DateTimeFormatter.ISO_INSTANT.format(to))
             .put("attendeePersonId", org.json.JSONArray().put(personId))
             .toString()
+        diagnostic(
+            "request method=POST url=$url personIdPresent=true timezone=Asia/Yekaterinburg " +
+                "range=${from}/${to} bodyFields=size,page,timeMin,timeMax,attendeePersonId"
+        )
         val request = requestBuilder(url.toString(), session)
             .post(payload.toRequestBody(JSON_MEDIA_TYPE))
             .build()
         http.newCall(request).execute().use { response ->
+            val responseText = response.body?.string().orEmpty()
+            val responseType = response.header("Content-Type")?.substringBefore(';') ?: "unknown"
+            diagnostic(
+                "response method=POST url=$url code=${response.code} type=$responseType " +
+                    "bodyBytes=${responseText.toByteArray(StandardCharsets.UTF_8).size} bodyShape=${safeBodyShape(responseText)}"
+            )
             if (response.code == 401 || response.code == 403) {
                 throw ModeusApiException("Сессия Modeus недействительна. Войдите заново.", sessionExpired = true)
             }
             if (response.code == 404) {
-                val body = response.body?.string().orEmpty()
-                if (body.contains("error", ignoreCase = true) || body.contains("not found", ignoreCase = true)) {
-                    throw ModeusApiException("Modeus вернул 404: запрос календаря или фильтр не принят. Проверьте endpoint и идентификатор пользователя.")
-                }
-                return emptyList()
+                throw ModeusApiException("Modeus вернул HTTP 404 для endpoint расписания. Расписание не обновлено.")
             }
             if (!response.isSuccessful) throw ModeusApiException("Modeus вернул ошибку ${response.code}.")
-            return ModeusScheduleParser.parse(response.body?.string().orEmpty())
+            val events = ModeusScheduleParser.parse(responseText)
+            diagnostic("parsed events=${events.size}")
+            return events
         }
     }
 
@@ -86,5 +96,18 @@ class ModeusApiClient(
         const val PROFILE_URL = "https://utmn.modeus.org/students-app/api/pages/student-card/my/primary"
         const val CALENDAR_URL = "https://utmn.modeus.org/schedule-calendar-v2/api/calendar/events/search"
         val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
+    }
+
+    private fun safeBodyShape(body: String): String {
+        if (body.isBlank()) return "empty"
+        return try {
+            val json = JSONObject(body)
+            val keys = json.keys().asSequence().take(30).joinToString()
+            val message = Regex("^[A-Za-z0-9_]+Exception")
+                .find(json.optString("message"))?.value
+            "json{$keys}${message?.let { " message=$it" }.orEmpty()}"
+        } catch (_: Exception) {
+            "nonJson-redacted"
+        }
     }
 }

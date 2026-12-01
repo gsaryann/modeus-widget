@@ -1,5 +1,6 @@
 package org.gsaryann.modeuswidget.auth
 
+import android.util.Log
 import okhttp3.Cookie
 import okhttp3.CookieJar
 import okhttp3.FormBody
@@ -101,8 +102,17 @@ class ModeusAuthClient(
             }
 
             val expiresAt = Instant.now().plusSeconds(tokenValues["expires_in"]?.toLongOrNull() ?: 3300L)
-            val cookie = (http.cookieJar as? InMemoryCookieJar)?.allCookies()
-                ?.firstOrNull { it.name == "commonAuthId" }?.value
+            val authCookies = (http.cookieJar as? InMemoryCookieJar)?.allCookies().orEmpty()
+            val cookie = authCookies.firstOrNull { it.name == "commonAuthId" }?.value
+            val personIdPresent = runCatching { extractPersonIdClaim(idToken).isNotBlank() }.getOrDefault(false)
+            Log.i(
+                "ModeusAuth",
+                "token response idTokenPresent=true accessTokenPresent=${!tokenValues["access_token"].isNullOrBlank()} " +
+                    "tokenType=${if (tokenType.equals("Bearer", ignoreCase = true)) "Bearer" else "other"} " +
+                    "expiresInPresent=${tokenValues["expires_in"]?.toLongOrNull() != null} personIdPresent=$personIdPresent " +
+                    "cookieNames=${authCookies.map { it.name }.distinct().sorted().joinToString(",")}; " +
+                    "persisted=ID-token,commonAuthId"
+            )
             return AuthResult.Success(SessionMaterial(idToken, cookie, expiresAt, tokenType))
         } catch (_: SecurityException) {
             return AuthResult.Failure("Запрос заблокирован проверкой адреса сервера.")
@@ -231,6 +241,12 @@ class ModeusAuthClient(
             JSONObject(String(decoded, StandardCharsets.UTF_8)).optString("nonce") == expected
         } catch (_: Exception) {
             false
+        }
+
+        private fun extractPersonIdClaim(token: String): String {
+            val payload = token.split('.')[1]
+            val decoded = Base64.getUrlDecoder().decode(payload)
+            return JSONObject(String(decoded, StandardCharsets.UTF_8)).optString("person_id")
         }
 
         private fun randomValue(): String {
