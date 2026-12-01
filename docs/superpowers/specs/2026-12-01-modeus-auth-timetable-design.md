@@ -1,13 +1,13 @@
 # Modeus sign-in and timetable integration — Design
 
-**Status:** Proposed; awaiting user approval  
+**Status:** Approved by user for implementation planning (2026-12-01)  
 **Date:** 2026-12-01  
 **Repository:** `gsaryann/modeus-widget`  
 **Target branch:** `feature/android-skeleton-ci`
 
 ## Intent
 
-Add a personal, native Android integration that lets the user sign in to Tyumen State University's Modeus through the university's own sign-in page and view their own timetable in the app and home-screen widget.
+Add a personal, native Android integration that lets the user enter their Modeus credentials into the app for a direct HTTPS authentication request to the official UTMN identity-provider endpoints, then view their own timetable in the app and home-screen widget.
 
 ## User-confirmed requirements
 
