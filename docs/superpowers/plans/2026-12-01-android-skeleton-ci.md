@@ -125,5 +125,5 @@
 - Artifact existence check passed; artifact `modeus-widget-debug-apk` uploaded (ID `15493619588`, 869,671-byte ZIP).
 - Debug APK extracted and inspected as an Android package; SHA-256: `6ae7db7a9dc20ff6f9db94c6d7b69bea14a08903229abc4691c613399e4e7b6a`.
 - Workflow correction: `android-actions/setup-android@v3` defaults to the removed SDK package `tools`; explicitly setting `packages: "platform-tools"` resolved setup.
-- Wrapper correction: the distribution URL in `gradle-wrapper.properties` must contain one escaped colon (`https\\://`) so Java properties parsing produces a valid HTTPS URL.
+- Wrapper correction: the distribution URL in `gradle-wrapper.properties` must contain one escaped colon (`https\://`) so Java properties parsing produces a valid HTTPS URL.
 - Review: no subagent tool is available in this session; final review is a self-review by the implementer.
