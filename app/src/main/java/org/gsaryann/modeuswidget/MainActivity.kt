@@ -124,7 +124,7 @@ class MainActivity : Activity() {
                     } else if (cached.isNotEmpty()) {
                         renderSchedule(cached, "Нет соединения с Modeus. Показан сохранённый вариант.")
                     } else {
-                        renderLogin(error.message ?: "Не удалось загрузить расписание.")
+                        renderScheduleError(error.message ?: "Не удалось загрузить расписание.")
                     }
                 }
             }
@@ -222,6 +222,25 @@ class MainActivity : Activity() {
             setOnClickListener {
                 repository.clear()
                 Thread { runBlocking { TimetableGlanceWidget().updateAll(this@MainActivity) } }.start()
+                renderLogin("Сессия удалена.")
+            }
+        })
+    }
+
+
+    private fun renderScheduleError(message: String) {
+        root.removeAllViews()
+        addText("Не удалось загрузить расписание", 22f)
+        addText(message, 15f)
+        addText("Сессия сохранена. Можно повторить запрос или выйти из аккаунта.", 13f)
+        root.addView(Button(this).apply {
+            text = "Повторить"
+            setOnClickListener { refreshSchedule() }
+        })
+        root.addView(Button(this).apply {
+            text = "Выйти из аккаунта"
+            setOnClickListener {
+                repository.clear()
                 renderLogin("Сессия удалена.")
             }
         })
