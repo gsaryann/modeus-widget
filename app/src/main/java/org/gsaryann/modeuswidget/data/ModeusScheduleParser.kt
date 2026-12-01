@@ -13,6 +13,7 @@ object ModeusScheduleParser {
         val events = embedded.optJSONArray("events")
             ?: throw IllegalArgumentException("Modeus вернул неожиданный формат расписания: отсутствует список events.")
 
+        val courseUnits = indexBySelfHref(embedded.optJSONArray("course-unit-realizations"))
         val rooms = indexBySelfHref(embedded.optJSONArray("rooms"))
         val buildings = indexBySelfHref(embedded.optJSONArray("buildings"))
         val persons = indexBySelfHref(embedded.optJSONArray("persons"))
@@ -55,8 +56,11 @@ object ModeusScheduleParser {
         for (i in 0 until events.length()) {
             val event = events.optJSONObject(i) ?: continue
             val id = event.optString("id").ifBlank { event.href("self").substringAfterLast('/') }
+            val course = courseUnits[event.href("course-unit-realization")]
             val title = event.optString("name")
                 .ifBlank { event.optString("nameShort") }
+                .ifBlank { course?.optString("name").orEmpty() }
+                .ifBlank { course?.optString("nameShort").orEmpty() }
                 .ifBlank { "Занятие" }
             val start = parseInstant(event.optString("start").ifBlank { event.optString("startsAt") })
             val end = parseInstant(event.optString("end").ifBlank { event.optString("endsAt") })
