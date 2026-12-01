@@ -46,7 +46,7 @@ class ModeusAuthClient(
                 ?: return AuthResult.Failure("Сервис авторизации изменил ответ.")
             if (!isAllowedUrl(loginUrl.toString())) return AuthResult.Failure("Перенаправление на неизвестный адрес заблокировано.")
 
-            val loginPage = executeGet(loginUrl)
+            val loginPage = executeGetFollowingRedirects(loginUrl)
             val html = loginPage.body
             if (requiresInteraction(html)) {
                 return AuthResult.InteractionRequired("Сервис запросил дополнительное подтверждение. Завершите вход через официальный сайт Modeus.")
@@ -62,7 +62,7 @@ class ModeusAuthClient(
             loginFields["Password"] = String(password)
             if (!loginFields.containsKey("AuthMethod")) loginFields["AuthMethod"] = "FormsAuthentication"
 
-            val loginResponse = executePost(loginAction, loginFields)
+            val loginResponse = executePostFollowingRedirects(loginAction, loginFields)
             if (loginResponse.code == 401 || loginResponse.code == 403) return AuthResult.InvalidCredentials
             if (requiresInteraction(loginResponse.body)) {
                 return AuthResult.InteractionRequired("Требуется дополнительное подтверждение входа. Автоматический вход остановлен.")
@@ -122,6 +122,32 @@ class ModeusAuthClient(
         return response.toResult()
     }
 
+    private fun executeGetFollowingRedirects(start: HttpUrl): HttpResult {
+        var current = start
+        repeat(MAX_REDIRECTS) {
+            val result = executeGet(current)
+            if (result.code !in REDIRECT_CODES || result.location == null) return result
+            current = current.resolve(result.location)
+                ?.takeIf { isAllowedUrl(it.toString()) }
+                ?: throw SecurityException("Untrusted redirect")
+        }
+        throw IllegalStateException("Too many redirects")
+    }
+
+    private fun executePostFollowingRedirects(start: HttpUrl, fields: Map<String, String>): HttpResult {
+        var current = start
+        var result = executePost(current, fields)
+        var redirects = 0
+        while (result.code in REDIRECT_CODES && result.location != null && redirects++ < MAX_REDIRECTS) {
+            current = current.resolve(result.location)
+                ?.takeIf { isAllowedUrl(it.toString()) }
+                ?: throw SecurityException("Untrusted redirect")
+            result = executeGet(current)
+        }
+        if (result.code in REDIRECT_CODES) throw IllegalStateException("Too many redirects")
+        return result
+    }
+
     private fun Response.toResult(): HttpResult = use {
         HttpResult(code, header("Location"), body?.string().orEmpty())
     }
@@ -177,6 +203,8 @@ class ModeusAuthClient(
         private const val AUTHORIZE_URL = "https://auth.modeus.org/oauth2/authorize"
         private const val REDIRECT_URI = "https://utmn.modeus.org/schedule-calendar/"
         private const val CLIENT_ID = "sKir7YQnOUu4G0eCfn3tTxnBfzca"
+        private const val MAX_REDIRECTS = 5
+        private val REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
         private val allowedHosts = setOf("auth.modeus.org", "fs.utmn.ru", "utmn.modeus.org")
 
         internal fun isAllowedUrl(value: String): Boolean {
