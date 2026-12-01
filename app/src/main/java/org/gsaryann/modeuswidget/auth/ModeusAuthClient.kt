@@ -12,6 +12,7 @@ import org.jsoup.Jsoup
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
 import java.security.SecureRandom
+import org.json.JSONObject
 import java.time.Instant
 import java.util.Base64
 import java.util.concurrent.TimeUnit
@@ -91,6 +92,9 @@ class ModeusAuthClient(
             if (tokenValues["state"] != state) return AuthResult.Failure("Проверка state не пройдена.")
             val idToken = tokenValues["id_token"].orEmpty()
             if (idToken.isBlank()) return AuthResult.Failure("Ответ авторизации не содержит ID token.")
+            if (!tokenHasExpectedNonce(idToken, nonce)) {
+                return AuthResult.Failure("Проверка nonce не пройдена.")
+            }
 
             val expiresAt = Instant.now().plusSeconds(tokenValues["expires_in"]?.toLongOrNull() ?: 3300L)
             val cookie = (http.cookieJar as? InMemoryCookieJar)?.allCookies()
@@ -188,6 +192,14 @@ class ModeusAuthClient(
                 URLDecoder.decode(key, StandardCharsets.UTF_8.name()) to
                     URLDecoder.decode(value, StandardCharsets.UTF_8.name())
             }.toMap()
+
+        private fun tokenHasExpectedNonce(token: String, expected: String): Boolean = try {
+            val payload = token.split('.')[1]
+            val decoded = Base64.getUrlDecoder().decode(payload)
+            JSONObject(String(decoded, StandardCharsets.UTF_8)).optString("nonce") == expected
+        } catch (_: Exception) {
+            false
+        }
 
         private fun randomValue(): String {
             val bytes = ByteArray(32)
