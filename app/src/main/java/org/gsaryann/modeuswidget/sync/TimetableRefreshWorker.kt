@@ -1,0 +1,31 @@
+package org.gsaryann.modeuswidget.sync
+
+import android.content.Context
+import androidx.work.Worker
+import androidx.work.WorkerParameters
+import org.gsaryann.modeuswidget.auth.EncryptedSessionStore
+import org.gsaryann.modeuswidget.data.AuthenticationRequiredException
+import org.gsaryann.modeuswidget.data.ModeusApiClient
+import org.gsaryann.modeuswidget.data.ModeusApiException
+import org.gsaryann.modeuswidget.data.SqliteTimetableCache
+import org.gsaryann.modeuswidget.data.TimetableRepository
+
+class TimetableRefreshWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
+    override fun doWork(): Result {
+        val repository = TimetableRepository(
+            api = ModeusApiClient(),
+            sessions = EncryptedSessionStore(applicationContext),
+            cache = SqliteTimetableCache(applicationContext)
+        )
+        return try {
+            repository.refresh()
+            Result.success()
+        } catch (_: AuthenticationRequiredException) {
+            Result.failure()
+        } catch (error: ModeusApiException) {
+            if (error.sessionExpired) Result.failure() else Result.retry()
+        } catch (_: Exception) {
+            Result.retry()
+        }
+    }
+}
