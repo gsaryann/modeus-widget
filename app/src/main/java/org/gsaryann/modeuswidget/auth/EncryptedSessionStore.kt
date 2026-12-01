@@ -28,11 +28,15 @@ class EncryptedSessionStore(context: Context) : SessionStore {
             val clear = cipher.doFinal(Base64.decode(cipherEncoded, Base64.NO_WRAP))
             val json = JSONObject(String(clear, Charsets.UTF_8))
             val expiry = if (json.isNull("expiresAt")) null else Instant.ofEpochSecond(json.getLong("expiresAt"))
-            SessionMaterial(
+            val session = SessionMaterial(
                 idToken = json.getString("idToken"),
                 commonAuthId = if (json.isNull("commonAuthId")) null else json.getString("commonAuthId"),
                 expiresAt = expiry
-            ).takeUnless { it.isExpired() }
+            )
+            if (session.isExpired()) {
+                clear()
+                null
+            } else session
         } catch (_: Exception) {
             clear()
             null
