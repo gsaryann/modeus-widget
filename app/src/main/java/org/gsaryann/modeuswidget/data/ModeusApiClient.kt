@@ -45,7 +45,7 @@ class ModeusApiClient(
             if (response.code == 401 || response.code == 403) {
                 throw ModeusApiException("Сессия Modeus недействительна. Войдите заново.", sessionExpired = true)
             }
-            if (response.code == 404) return emptyList()
+            if (response.code == 404) throw ModeusApiException("Эндпоинт расписания Modeus вернул 404. Возможно, API университета изменился.")
             if (!response.isSuccessful) throw ModeusApiException("Modeus вернул ошибку ${response.code}.")
             return ModeusScheduleParser.parse(response.body?.string().orEmpty())
         }
