@@ -92,7 +92,7 @@ class ModeusAuthClient(
             val idToken = tokenValues["id_token"].orEmpty()
             if (idToken.isBlank()) return AuthResult.Failure("Ответ авторизации не содержит ID token.")
 
-            val expiresAt = tokenValues["expires_in"]?.toLongOrNull()?.let { Instant.now().plusSeconds(it) }
+            val expiresAt = Instant.now().plusSeconds(tokenValues["expires_in"]?.toLongOrNull() ?: 3300L)
             val cookie = (http.cookieJar as? InMemoryCookieJar)?.allCookies()
                 ?.firstOrNull { it.name == "commonAuthId" }?.value
             return AuthResult.Success(SessionMaterial(idToken, cookie, expiresAt))
