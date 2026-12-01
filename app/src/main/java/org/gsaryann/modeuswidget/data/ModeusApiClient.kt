@@ -48,7 +48,13 @@ class ModeusApiClient(
             if (response.code == 401 || response.code == 403) {
                 throw ModeusApiException("Сессия Modeus недействительна. Войдите заново.", sessionExpired = true)
             }
-            if (response.code == 404) return emptyList()
+            if (response.code == 404) {
+                val body = response.body?.string().orEmpty()
+                if (body.contains("error", ignoreCase = true) || body.contains("not found", ignoreCase = true)) {
+                    throw ModeusApiException("Modeus вернул 404: запрос календаря или фильтр не принят. Проверьте endpoint и идентификатор пользователя.")
+                }
+                return emptyList()
+            }
             if (!response.isSuccessful) throw ModeusApiException("Modeus вернул ошибку ${response.code}.")
             return ModeusScheduleParser.parse(response.body?.string().orEmpty())
         }
@@ -69,7 +75,7 @@ class ModeusApiClient(
         val builder = Request.Builder()
             .url(parsed)
             .header("Accept", "application/json")
-            .header("Authorization", "Bearer ${session.idToken}")
+            .header("Authorization", "${session.tokenType} ${session.idToken}")
         session.commonAuthId?.takeIf { it.isNotBlank() }?.let {
             builder.header("Cookie", "commonAuthId=$it")
         }
