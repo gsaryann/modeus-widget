@@ -9,6 +9,8 @@ import org.gsaryann.modeuswidget.data.ModeusApiClient
 import org.gsaryann.modeuswidget.data.ModeusApiException
 import org.gsaryann.modeuswidget.data.SqliteTimetableCache
 import org.gsaryann.modeuswidget.data.TimetableRepository
+import org.gsaryann.modeuswidget.widget.TimetableGlanceWidget
+import kotlinx.coroutines.runBlocking
 
 class TimetableRefreshWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
@@ -19,6 +21,7 @@ class TimetableRefreshWorker(context: Context, params: WorkerParameters) : Worke
         )
         return try {
             repository.refresh()
+            runBlocking { TimetableGlanceWidget().updateAll(applicationContext) }
             Result.success()
         } catch (_: AuthenticationRequiredException) {
             Result.success()
