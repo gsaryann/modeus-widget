@@ -3,9 +3,11 @@ package org.gsaryann.modeuswidget.widget
 import android.content.Context
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.background
+import androidx.glance.cornerRadius
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
@@ -20,8 +22,6 @@ import androidx.glance.appwidget.provideContent
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
-import androidx.glance.unit.FixedColorProvider
-import androidx.glance.layout.cornerRadius
 import androidx.glance.text.FontWeight
 import org.gsaryann.modeuswidget.data.SqliteTimetableCache
 import org.gsaryann.modeuswidget.domain.TimetableSelector
@@ -64,7 +64,7 @@ class TimetableGlanceWidget : GlanceAppWidget() {
                         text = "MODEUS  •  РАСПИСАНИЕ",
                         style = TextStyle(
                             color = ColorProvider(Color(0xFF9FB5CB)),
-                            fontSize = androidx.glance.text.FontSize(11.dp),
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold
                         )
                     )
@@ -73,7 +73,7 @@ class TimetableGlanceWidget : GlanceAppWidget() {
                         text = "●",
                         style = TextStyle(
                             color = ColorProvider(Color(0xFF64D6A0)),
-                            fontSize = androidx.glance.text.FontSize(10.dp)
+                            fontSize = 10.sp
                         )
                     )
                 }
@@ -82,7 +82,7 @@ class TimetableGlanceWidget : GlanceAppWidget() {
                     text = dateLabel,
                     style = TextStyle(
                         color = ColorProvider(Color(0xFFB8C6D5)),
-                        fontSize = androidx.glance.text.FontSize(12.dp)
+                        fontSize = 12.sp
                     )
                 )
                 Spacer(modifier = GlanceModifier.height(10.dp))
@@ -91,7 +91,7 @@ class TimetableGlanceWidget : GlanceAppWidget() {
                         text = "На сегодня всё",
                         style = TextStyle(
                             color = ColorProvider(Color.White),
-                            fontSize = androidx.glance.text.FontSize(21.dp),
+                            fontSize = 21.sp,
                             fontWeight = FontWeight.Bold
                         )
                     )
@@ -100,7 +100,7 @@ class TimetableGlanceWidget : GlanceAppWidget() {
                         text = "Ближайших занятий нет",
                         style = TextStyle(
                             color = ColorProvider(Color(0xFFB8C6D5)),
-                            fontSize = androidx.glance.text.FontSize(13.dp)
+                            fontSize = 13.sp
                         )
                     )
                 } else {
@@ -118,7 +118,7 @@ class TimetableGlanceWidget : GlanceAppWidget() {
                         text = "${timeFormatter.format(next.startsAt)} — ${timeFormatter.format(next.endsAt)}",
                         style = TextStyle(
                             color = ColorProvider(Color.White),
-                            fontSize = androidx.glance.text.FontSize(24.dp),
+                            fontSize = 24.sp,
                             fontWeight = FontWeight.Bold
                         )
                     )
@@ -127,7 +127,7 @@ class TimetableGlanceWidget : GlanceAppWidget() {
                         text = next.title,
                         style = TextStyle(
                             color = ColorProvider(Color(0xFFF3F6FA)),
-                            fontSize = androidx.glance.text.FontSize(15.dp),
+                            fontSize = 15.sp,
                             fontWeight = FontWeight.Medium
                         ),
                         maxLines = 2
@@ -162,7 +162,7 @@ class TimetableGlanceWidget : GlanceAppWidget() {
                     )
                     Spacer(modifier = GlanceModifier.defaultWeight())
                     Text(
-                        text = "ОТКРЫТЬ  ↗",
+                        text = "MODEUS",
                         style = TextStyle(
                             color = ColorProvider(Color(0xFF9FB5CB)),
                             fontSize = androidx.glance.text.FontSize(10.dp),
