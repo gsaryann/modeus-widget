@@ -10,8 +10,7 @@ import androidx.glance.layout.Column
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.padding
 import androidx.glance.text.Text
-import androidx.glance.text.TextStyle
-import androidx.glance.unit.dp
+import androidx.compose.ui.unit.dp
 import org.gsaryann.modeuswidget.data.SqliteTimetableCache
 import org.gsaryann.modeuswidget.domain.TimetableSelector
 import kotlinx.coroutines.Dispatchers
@@ -33,7 +32,7 @@ class TimetableGlanceWidget : GlanceAppWidget() {
             Column(
                 modifier = GlanceModifier.fillMaxSize().padding(12.dp)
             ) {
-                Text("Modeus", style = TextStyle())
+                Text("Modeus")
                 if (next == null) {
                     Text("Ближайших занятий нет")
                 } else {
