@@ -7,7 +7,7 @@ import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.background
-import androidx.glance.cornerRadius
+import androidx.glance.appwidget.cornerRadius
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
@@ -109,7 +109,7 @@ class TimetableGlanceWidget : GlanceAppWidget() {
                         text = if (isOngoing) "ИДЁТ СЕЙЧАС" else "СЛЕДУЮЩАЯ ПАРА",
                         style = TextStyle(
                             color = ColorProvider(Color(0xFF64D6A0)),
-                            fontSize = androidx.glance.text.FontSize(11.dp),
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold
                         )
                     )
@@ -142,7 +142,7 @@ class TimetableGlanceWidget : GlanceAppWidget() {
                             text = details,
                             style = TextStyle(
                                 color = ColorProvider(Color(0xFFB8C6D5)),
-                                fontSize = androidx.glance.text.FontSize(12.dp)
+                                fontSize = 12.sp
                             ),
                             maxLines = 1
                         )
@@ -157,7 +157,7 @@ class TimetableGlanceWidget : GlanceAppWidget() {
                         text = synced?.let { "Обновлено в $it" } ?: "Ожидает обновления",
                         style = TextStyle(
                             color = ColorProvider(Color(0xFF8497AA)),
-                            fontSize = androidx.glance.text.FontSize(10.dp)
+                            fontSize = 10.sp
                         )
                     )
                     Spacer(modifier = GlanceModifier.defaultWeight())
@@ -165,7 +165,7 @@ class TimetableGlanceWidget : GlanceAppWidget() {
                         text = "MODEUS",
                         style = TextStyle(
                             color = ColorProvider(Color(0xFF9FB5CB)),
-                            fontSize = androidx.glance.text.FontSize(10.dp),
+                            fontSize = 10.sp,
                             fontWeight = FontWeight.Bold
                         )
                     )
