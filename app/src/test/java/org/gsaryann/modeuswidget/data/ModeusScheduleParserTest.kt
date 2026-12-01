@@ -1,6 +1,7 @@
 package org.gsaryann.modeuswidget.data
 
 import java.time.Instant
+import java.util.Base64
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -50,6 +51,19 @@ class ModeusScheduleParserTest {
     @Test(expected = IllegalArgumentException::class)
     fun missingEventsArrayIsNotTreatedAsEmptySchedule() {
         ModeusScheduleParser.parse("""{"_embedded":{}}""")
+    }
+
+    @Test fun extractsAuthenticatedPersonIdFromIdTokenPayload() {
+        val payload = Base64.getUrlEncoder().withoutPadding()
+            .encodeToString("""{"person_id":"student-123"}""".toByteArray())
+        assertEquals("student-123", ModeusApiClient().extractPersonId("header.$payload.signature"))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsIdTokenWithoutPersonId() {
+        val payload = Base64.getUrlEncoder().withoutPadding()
+            .encodeToString("""{"sub":"user-123"}""".toByteArray())
+        ModeusApiClient().extractPersonId("header.$payload.signature")
     }
 
     @Test fun emptyEventsReturnsEmptyList() {
