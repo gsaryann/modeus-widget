@@ -8,8 +8,10 @@ import java.time.OffsetDateTime
 object ModeusScheduleParser {
     fun parse(json: String): List<TimetableEvent> {
         val root = JSONObject(json)
-        val embedded = root.optJSONObject("_embedded") ?: return emptyList()
-        val events = embedded.optJSONArray("events") ?: return emptyList()
+        val embedded = root.optJSONObject("_embedded")
+            ?: throw IllegalArgumentException("Modeus вернул неожиданный формат расписания: отсутствует _embedded.")
+        val events = embedded.optJSONArray("events")
+            ?: throw IllegalArgumentException("Modeus вернул неожиданный формат расписания: отсутствует список events.")
 
         val rooms = indexBySelfHref(embedded.optJSONArray("rooms"))
         val buildings = indexBySelfHref(embedded.optJSONArray("buildings"))
