@@ -20,8 +20,8 @@ class TimetableRepository(
         return try {
             val events = api.fetchSchedule(
                 session = session,
-                from = Instant.now().minus(1, ChronoUnit.DAYS),
-                to = Instant.now().plus(30, ChronoUnit.DAYS)
+                from = Instant.now().minus(90, ChronoUnit.DAYS),
+                to = Instant.now().plus(90, ChronoUnit.DAYS)
             )
             cache.replace(events)
             events
