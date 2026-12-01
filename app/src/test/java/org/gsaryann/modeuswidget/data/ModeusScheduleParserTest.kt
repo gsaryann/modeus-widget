@@ -42,6 +42,16 @@ class ModeusScheduleParserTest {
         assertEquals("301 (Главный корпус)", events.single().room)
     }
 
+    @Test(expected = IllegalArgumentException::class)
+    fun missingEmbeddedPayloadIsNotTreatedAsEmptySchedule() {
+        ModeusScheduleParser.parse("""{"items":[]}""")
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun missingEventsArrayIsNotTreatedAsEmptySchedule() {
+        ModeusScheduleParser.parse("""{"_embedded":{}}""")
+    }
+
     @Test fun emptyEventsReturnsEmptyList() {
         assertEquals(emptyList<Any>(), ModeusScheduleParser.parse("""{"_embedded":{"events":[]}}"""))
     }
