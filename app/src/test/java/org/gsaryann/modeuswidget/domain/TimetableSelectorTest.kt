@@ -37,6 +37,29 @@ class TimetableSelectorTest {
         assertEquals("next", TimetableSelector.currentOrNext(listOf(ended, next), Instant.parse("2026-12-01T09:00:00Z"))?.id)
     }
 
+    @Test fun selectsEventsForChosenDate() {
+        val selected = event("selected", "2026-12-02T08:00:00Z", "2026-12-02T09:00:00Z")
+        val other = event("other", "2026-12-03T08:00:00Z", "2026-12-03T09:00:00Z")
+        val result = TimetableSelector.forDate(
+            listOf(selected, other),
+            java.time.LocalDate.parse("2026-12-02"),
+            ZoneId.of("Asia/Yekaterinburg")
+        )
+        assertEquals(listOf("selected"), result.map { it.id })
+    }
+
+    @Test fun selectsWholeMondayToSundayWeek() {
+        val monday = event("monday", "2026-11-30T04:00:00Z", "2026-11-30T05:00:00Z")
+        val sunday = event("sunday", "2026-12-06T04:00:00Z", "2026-12-06T05:00:00Z")
+        val nextMonday = event("next", "2026-12-07T04:00:00Z", "2026-12-07T05:00:00Z")
+        val result = TimetableSelector.forWeek(
+            listOf(monday, sunday, nextMonday),
+            java.time.LocalDate.parse("2026-12-02"),
+            ZoneId.of("Asia/Yekaterinburg")
+        )
+        assertEquals(listOf("monday", "sunday"), result.map { it.id })
+    }
+
     @Test fun todayUsesYekaterinburgCalendarDay() {
         val today = event("today", "2026-11-30T20:30:00Z", "2026-11-30T21:30:00Z")
         val tomorrow = event("tomorrow", "2026-12-01T20:30:00Z", "2026-12-01T21:30:00Z")
