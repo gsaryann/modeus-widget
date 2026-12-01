@@ -33,9 +33,7 @@ class ModeusApiClient(
     ): List<TimetableEvent> {
         if (session.isExpired()) throw ModeusApiException("Сессия Modeus истекла.", sessionExpired = true)
         val personId = extractPersonId(session.idToken)
-        val url = CALENDAR_URL.toHttpUrl().newBuilder()
-            .addQueryParameter("tz", "Asia/Yekaterinburg")
-            .build()
+        val url = CALENDAR_URL.toHttpUrl()
         val payload = JSONObject()
             .put("size", 500)
             .put("page", 0)
@@ -44,7 +42,8 @@ class ModeusApiClient(
             .put("attendeePersonId", org.json.JSONArray().put(personId))
             .toString()
         diagnostic(
-            "request method=POST url=$url personIdPresent=true timezone=Asia/Yekaterinburg " +
+            "request method=POST url=$url personIdPresent=true " +
+                "timezoneQuery=omitted " +
                 "range=${from}/${to} bodyFields=size,page,timeMin,timeMax,attendeePersonId"
         )
         val request = requestBuilder(url.toString(), session)
@@ -79,6 +78,11 @@ class ModeusApiClient(
         return personId
     }
 
+    internal companion object {
+        private const val CALENDAR_URL = "https://utmn.modeus.org/schedule-calendar-v2/api/calendar/events/search"
+        private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
+    }
+
     private fun requestBuilder(url: String, session: SessionMaterial): Request.Builder {
         val parsed = url.toHttpUrl()
         require(parsed.isHttps && parsed.host == "utmn.modeus.org") { "Untrusted Modeus API host" }
@@ -90,12 +94,6 @@ class ModeusApiClient(
             builder.header("Cookie", "commonAuthId=$it")
         }
         return builder
-    }
-
-    private companion object {
-        const val PROFILE_URL = "https://utmn.modeus.org/students-app/api/pages/student-card/my/primary"
-        const val CALENDAR_URL = "https://utmn.modeus.org/schedule-calendar-v2/api/calendar/events/search"
-        val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
     }
 
     private fun safeBodyShape(body: String): String {

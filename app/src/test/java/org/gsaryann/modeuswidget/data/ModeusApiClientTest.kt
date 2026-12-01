@@ -6,12 +6,37 @@ import org.junit.Assert.assertTrue
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.fail
 import org.junit.Test
 
 class ModeusApiClientTest {
+    @Test fun calendarSearchOmitsTimezoneQuery() {
+        var capturedUrl: okhttp3.HttpUrl? = null
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            capturedUrl = chain.request().url
+            Response.Builder()
+                .request(chain.request())
+                .protocol(Protocol.HTTP_1_1)
+                .code(200)
+                .message("OK")
+                .body("{\"_embedded\":{\"events\":[]}}".toResponseBody("application/json".toMediaType()))
+                .build()
+        }.build()
+
+        val result = ModeusApiClient(client, diagnostic = {}).fetchSchedule(
+            validSession(),
+            Instant.parse("2026-12-01T00:00:00Z"),
+            Instant.parse("2026-12-08T00:00:00Z")
+        )
+
+        assertTrue(result.isEmpty())
+        assertEquals("https://utmn.modeus.org/schedule-calendar-v2/api/calendar/events/search", capturedUrl.toString())
+        assertTrue(capturedUrl!!.queryParameterNames.isEmpty())
+    }
+
     @Test fun notFoundResponseIsAnErrorRatherThanAnEmptySchedule() {
         val tokenPayload = java.util.Base64.getUrlEncoder().withoutPadding()
             .encodeToString("{\"person_id\":\"person-1\"}".toByteArray())
