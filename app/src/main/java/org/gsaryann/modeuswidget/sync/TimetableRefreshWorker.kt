@@ -1,6 +1,7 @@
 package org.gsaryann.modeuswidget.sync
 
 import android.content.Context
+import androidx.glance.appwidget.updateAll
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import org.gsaryann.modeuswidget.auth.EncryptedSessionStore
