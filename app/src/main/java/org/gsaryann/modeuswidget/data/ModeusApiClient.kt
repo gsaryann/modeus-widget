@@ -11,6 +11,8 @@ import org.json.JSONObject
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.time.format.DateTimeFormatter
+import java.util.Base64
+import java.nio.charset.StandardCharsets
 import java.util.concurrent.TimeUnit
 
 class ModeusApiException(message: String, val sessionExpired: Boolean = false) : Exception(message)
@@ -28,12 +30,13 @@ class ModeusApiClient(
         to: Instant = from.plus(14, ChronoUnit.DAYS)
     ): List<TimetableEvent> {
         if (session.isExpired()) throw ModeusApiException("Сессия Modeus истекла.", sessionExpired = true)
-        val personId = fetchCurrentPersonId(session)
+        val personId = extractPersonId(session.idToken)
         val url = CALENDAR_URL.toHttpUrl().newBuilder()
             .addQueryParameter("tz", "Asia/Yekaterinburg")
             .build()
         val payload = JSONObject()
             .put("size", 500)
+            .put("page", 0)
             .put("timeMin", DateTimeFormatter.ISO_INSTANT.format(from))
             .put("timeMax", DateTimeFormatter.ISO_INSTANT.format(to))
             .put("attendeePersonId", org.json.JSONArray().put(personId))
@@ -45,23 +48,19 @@ class ModeusApiClient(
             if (response.code == 401 || response.code == 403) {
                 throw ModeusApiException("Сессия Modeus недействительна. Войдите заново.", sessionExpired = true)
             }
-            if (response.code == 404) throw ModeusApiException("Эндпоинт расписания Modeus вернул 404. Возможно, API университета изменился.")
+            if (response.code == 404) return emptyList()
             if (!response.isSuccessful) throw ModeusApiException("Modeus вернул ошибку ${response.code}.")
             return ModeusScheduleParser.parse(response.body?.string().orEmpty())
         }
     }
 
-    private fun fetchCurrentPersonId(session: SessionMaterial): String {
-        val request = requestBuilder(PROFILE_URL, session).get().build()
-        http.newCall(request).execute().use { response ->
-            if (response.code == 401 || response.code == 403) {
-                throw ModeusApiException("Сессия Modeus недействительна. Войдите заново.", sessionExpired = true)
-            }
-            if (!response.isSuccessful) throw ModeusApiException("Не удалось получить профиль Modeus.")
-            val personId = JSONObject(response.body?.string().orEmpty()).optString("personId")
-            if (personId.isBlank()) throw ModeusApiException("В профиле Modeus отсутствует идентификатор пользователя.")
-            return personId
-        }
+    internal fun extractPersonId(idToken: String): String {
+        val segments = idToken.split('.')
+        require(segments.size >= 2) { "ID token payload is missing" }
+        val payload = Base64.getUrlDecoder().decode(segments[1])
+        val personId = JSONObject(String(payload, StandardCharsets.UTF_8)).optString("person_id")
+        require(personId.isNotBlank()) { "ID token does not contain person_id" }
+        return personId
     }
 
     private fun requestBuilder(url: String, session: SessionMaterial): Request.Builder {
