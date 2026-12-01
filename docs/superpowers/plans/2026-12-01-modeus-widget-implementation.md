@@ -121,7 +121,7 @@
 - `TimetableRepository.refresh(from: Instant, to: Instant): RefreshResult`.
 - Resolve the current user's person ID from the authenticated profile response; do not accept arbitrary person IDs from UI input.
 
-- [ ] **Step 1: Write tests** for request path/body/time zone, bearer header, 401, 403, timeout, malformed JSON, and valid response using synthetic MockWebServer responses.
+- [ ] **Step 1: Write tests** for profile person-ID extraction, request path/body/time zone, bearer header, 401, 403, timeout, malformed JSON, and valid response using synthetic MockWebServer responses.
 - [ ] **Step 2: Run tests** and verify they fail.
 - [ ] **Step 3: Implement API client** using the verified calendar events endpoint and parser; avoid requesting unrelated profile/grades data.
 - [ ] **Step 4: Run tests** and verify they pass.
