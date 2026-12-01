@@ -51,11 +51,11 @@ class ModeusAuthClient(
             if (requiresInteraction(html)) {
                 return AuthResult.InteractionRequired("Сервис запросил дополнительное подтверждение. Завершите вход через официальный сайт Modeus.")
             }
-            val document = Jsoup.parse(html, loginUrl.toString())
+            val document = Jsoup.parse(html, loginPage.url.toString())
             val loginForm = document.selectFirst("form#loginForm")
                 ?: return AuthResult.Failure("Не найдена ожидаемая форма входа Modeus.")
 
-            val loginAction = resolveAllowed(loginUrl, loginForm.attr("action"))
+            val loginAction = resolveAllowed(loginPage.url, loginForm.attr("action"))
                 ?: return AuthResult.Failure("Адрес формы входа не прошёл проверку безопасности.")
             val loginFields = formFields(loginForm)
             loginFields["UserName"] = username
@@ -68,7 +68,7 @@ class ModeusAuthClient(
                 return AuthResult.InteractionRequired("Требуется дополнительное подтверждение входа. Автоматический вход остановлен.")
             }
 
-            val samlDocument = Jsoup.parse(loginResponse.body, loginAction.toString())
+            val samlDocument = Jsoup.parse(loginResponse.body, loginResponse.url.toString())
             val samlForm = samlDocument.select("form").firstOrNull {
                 it.selectFirst("input[name=SAMLResponse]") != null
             } ?: return if (looksLikeCredentialError(loginResponse.body)) {
@@ -77,7 +77,7 @@ class ModeusAuthClient(
                 AuthResult.Failure("Провайдер авторизации не вернул ожидаемый SAML-ответ.")
             }
 
-            val samlAction = resolveAllowed(loginAction, samlForm.attr("action"))
+            val samlAction = resolveAllowed(loginResponse.url, samlForm.attr("action"))
                 ?: return AuthResult.Failure("Адрес SAML-формы не прошёл проверку безопасности.")
             val samlResponse = executePost(samlAction, formFields(samlForm))
             val nextLocation = samlResponse.location?.let { samlAction.resolve(it) }
@@ -87,8 +87,10 @@ class ModeusAuthClient(
             val tokenRedirect = executeGet(nextLocation)
             val finalLocation = tokenRedirect.location
                 ?: return AuthResult.Failure("Сервис не вернул токены авторизации.")
-            val fragment = finalLocation.substringAfter('#', "")
-            val tokenValues = parseFragment(fragment)
+            val finalUrl = nextLocation.resolve(finalLocation)
+                ?.takeIf { isAllowedUrl(it.toString()) }
+                ?: return AuthResult.Failure("Финальное перенаправление не прошло проверку безопасности.")
+            val tokenValues = parseFragment(finalUrl.fragment.orEmpty())
             if (tokenValues["state"] != state) return AuthResult.Failure("Проверка state не пройдена.")
             val idToken = tokenValues["id_token"].orEmpty()
             if (idToken.isBlank()) return AuthResult.Failure("Ответ авторизации не содержит ID token.")
@@ -149,7 +151,7 @@ class ModeusAuthClient(
     }
 
     private fun Response.toResult(): HttpResult = use {
-        HttpResult(code, header("Location"), body?.string().orEmpty())
+        HttpResult(code, header("Location"), body?.string().orEmpty(), request.url)
     }
 
     private fun formFields(form: org.jsoup.nodes.Element): LinkedHashMap<String, String> {
@@ -180,7 +182,7 @@ class ModeusAuthClient(
             .any { it in text }
     }
 
-    private data class HttpResult(val code: Int, val location: String?, val body: String)
+    private data class HttpResult(val code: Int, val location: String?, val body: String, val url: HttpUrl)
 
     private class InMemoryCookieJar : CookieJar {
         private val cookies = linkedMapOf<String, MutableList<Cookie>>()
