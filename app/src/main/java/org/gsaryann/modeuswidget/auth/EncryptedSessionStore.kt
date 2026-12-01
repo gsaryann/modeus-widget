@@ -31,7 +31,8 @@ class EncryptedSessionStore(context: Context) : SessionStore {
             val session = SessionMaterial(
                 idToken = json.getString("idToken"),
                 commonAuthId = if (json.isNull("commonAuthId")) null else json.getString("commonAuthId"),
-                expiresAt = expiry
+                expiresAt = expiry,
+                tokenType = json.optString("tokenType", "Bearer").ifBlank { "Bearer" }
             )
             if (session.isExpired()) {
                 clear()
@@ -48,6 +49,7 @@ class EncryptedSessionStore(context: Context) : SessionStore {
             .put("idToken", session.idToken)
             .put("commonAuthId", session.commonAuthId)
             .put("expiresAt", session.expiresAt?.epochSecond)
+            .put("tokenType", session.tokenType)
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
         val encrypted = cipher.doFinal(json.toString().toByteArray(Charsets.UTF_8))
