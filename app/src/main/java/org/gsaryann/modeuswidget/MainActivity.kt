@@ -29,13 +29,19 @@ import org.gsaryann.modeuswidget.domain.TimetableSelector
 import org.gsaryann.modeuswidget.sync.TimetableRefreshWorker
 import org.gsaryann.modeuswidget.widget.TimetableGlanceWidget
 import java.time.Instant
+import java.time.LocalDate
+import java.time.DayOfWeek
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 class MainActivity : Activity() {
     private val zone = ZoneId.of("Asia/Yekaterinburg")
     private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm").withZone(zone)
+    private val dateFormatter = DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale("ru"))
+    private var selectedDate: LocalDate = LocalDate.now(zone)
+    private var weekMode: Boolean = false
     private lateinit var root: LinearLayout
     private lateinit var sessions: EncryptedSessionStore
     private lateinit var cache: SqliteTimetableCache
@@ -129,19 +135,83 @@ class MainActivity : Activity() {
         root.removeAllViews()
         addText("Моё расписание", 24f)
         warning?.let { addText(it, 14f) }
-        val now = Instant.now()
-        val currentOrNext = TimetableSelector.currentOrNext(events, now)
-        if (currentOrNext == null) {
-            addText("Ближайших занятий нет.", 16f)
-        } else {
-            val label = if (currentOrNext.startsAt <= now && currentOrNext.endsAt > now) "Сейчас" else "Следующая пара"
-            addText(label, 14f)
-            addEvent(currentOrNext, 20f)
+
+        val nav = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
         }
-        addText("Сегодня", 20f)
-        val today = TimetableSelector.today(events, now, zone)
-        if (today.isEmpty()) addText("На сегодня занятий нет.", 14f)
-        today.forEach { addEvent(it, 16f) }
+        nav.addView(Button(this).apply {
+            text = "‹"
+            contentDescription = "Предыдущий период"
+            setOnClickListener {
+                selectedDate = selectedDate.minusDays(if (weekMode) 7 else 1)
+                renderSchedule(events, warning)
+            }
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        nav.addView(Button(this).apply {
+            text = "Сегодня"
+            setOnClickListener {
+                selectedDate = LocalDate.now(zone)
+                renderSchedule(events, warning)
+            }
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 2f))
+        nav.addView(Button(this).apply {
+            text = "›"
+            contentDescription = "Следующий период"
+            setOnClickListener {
+                selectedDate = selectedDate.plusDays(if (weekMode) 7 else 1)
+                renderSchedule(events, warning)
+            }
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        root.addView(nav)
+
+        val mode = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        mode.addView(Button(this).apply {
+            text = if (weekMode) "День" else "✓ День"
+            setOnClickListener {
+                weekMode = false
+                renderSchedule(events, warning)
+            }
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        mode.addView(Button(this).apply {
+            text = if (weekMode) "✓ Неделя" else "Неделя"
+            setOnClickListener {
+                weekMode = true
+                renderSchedule(events, warning)
+            }
+        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        root.addView(mode)
+
+        val now = Instant.now()
+        if (weekMode) {
+            val monday = selectedDate.with(java.time.temporal.TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+            val sunday = monday.plusDays(6)
+            val shortDate = DateTimeFormatter.ofPattern("d MMM", Locale("ru"))
+            addText("${monday.format(shortDate)} — ${sunday.format(shortDate)}", 20f)
+            for (offset in 0L..6L) {
+                val date = monday.plusDays(offset)
+                addText(dateFormatter.format(date).replaceFirstChar { it.uppercase(Locale("ru")) }, 18f)
+                val dayEvents = TimetableSelector.forDate(events, date, zone)
+                if (dayEvents.isEmpty()) addText("Занятий нет", 14f)
+                dayEvents.forEach { addEvent(it, 15f) }
+            }
+        } else {
+            addText(dateFormatter.format(selectedDate).replaceFirstChar { it.uppercase(Locale("ru")) }, 20f)
+            val dayEvents = TimetableSelector.forDate(events, selectedDate, zone)
+            if (selectedDate == LocalDate.now(zone)) {
+                val currentOrNext = TimetableSelector.currentOrNext(dayEvents, now)
+                if (currentOrNext == null) {
+                    addText("Ближайших занятий нет.", 16f)
+                } else {
+                    val label = if (currentOrNext.startsAt <= now && currentOrNext.endsAt > now) "Сейчас" else "Следующая пара"
+                    addText(label, 14f)
+                    addEvent(currentOrNext, 18f)
+                }
+            }
+            if (dayEvents.isEmpty()) addText("На этот день занятий нет.", 14f)
+            dayEvents.forEach { addEvent(it, 16f) }
+        }
+
         cache.lastSyncedAt()?.let { addText("Обновлено: ${timeFormatter.format(it)}", 12f) }
         root.addView(Button(this).apply {
             text = "Обновить"
